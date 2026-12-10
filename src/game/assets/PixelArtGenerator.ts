@@ -2,9 +2,9 @@ import Phaser from 'phaser';
 import { WARDROBE_ITEMS } from '../../data/items';
 import { PropType, TileType, WardrobeSelection } from '../../types/game';
 
-export const TILE_W = 48;
-export const TILE_H = 24;
-export const TILE_DEPTH = 12;
+export const TILE_W = 64;
+export const TILE_H = 32;
+export const TILE_DEPTH = 14;
 
 const REAL_PORTRAIT_PATHS: Record<string, string> = {
   player: '/assets/sprites/ui_portrait_player.png',
@@ -18,15 +18,6 @@ const REAL_PORTRAIT_PATHS: Record<string, string> = {
 };
 
 export function getCharacterPortraitSrc(speakerId: string, wardrobe?: WardrobeSelection): string {
-  if (speakerId === 'player' && wardrobe) {
-    const isDefault =
-      wardrobe.hat === 'hat_festive' &&
-      wardrobe.coat === 'coat_crimson' &&
-      wardrobe.scarf === 'scarf_red' &&
-      wardrobe.boots === 'boots_oak';
-    if (isDefault) return REAL_PORTRAIT_PATHS.player;
-    return renderPortraitDataUrl('player', wardrobe);
-  }
   return REAL_PORTRAIT_PATHS[speakerId] || renderPortraitDataUrl(speakerId, wardrobe);
 }
 
@@ -813,7 +804,109 @@ function drawPlayerFrame(
   }
 }
 
+function hexToRgb(hex: string): [number, number, number] {
+  const clean = hex.replace('#', '');
+  const n = parseInt(clean, 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function createPaletteSwappedPlayerCanvas(
+  source: HTMLImageElement | HTMLCanvasElement,
+  wardrobe: WardrobeSelection
+): HTMLCanvasElement {
+  const w = source.width || 40;
+  const h = source.height || 66;
+  const [c, ctx] = makeCanvas(w, h);
+  ctx.drawImage(source, 0, 0);
+
+  const isDefault =
+    wardrobe.hat === 'hat_festive' &&
+    wardrobe.coat === 'coat_crimson' &&
+    wardrobe.scarf === 'scarf_red' &&
+    wardrobe.boots === 'boots_oak';
+  if (isDefault) return c;
+
+  const coat = WARDROBE_ITEMS.find((i) => i.id === wardrobe.coat) || WARDROBE_ITEMS[4];
+  const scarf = WARDROBE_ITEMS.find((i) => i.id === wardrobe.scarf) || WARDROBE_ITEMS[8];
+  const boots = WARDROBE_ITEMS.find((i) => i.id === wardrobe.boots) || WARDROBE_ITEMS[12];
+  const hat = WARDROBE_ITEMS.find((i) => i.id === wardrobe.hat) || WARDROBE_ITEMS[1];
+
+  const [cr, cg, cb] = hexToRgb(coat.primaryColor);
+  const [sr, sg, sb] = hexToRgb(scarf.primaryColor);
+  const [br, bg, bb] = hexToRgb(boots.primaryColor);
+  const [hr, hg, hb] = hexToRgb(hat.primaryColor);
+
+  const img = ctx.getImageData(0, 0, w, h);
+  const d = img.data;
+
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4;
+      const a = d[i + 3];
+      if (a < 20) continue;
+      const r = d[i];
+      const g = d[i + 1];
+      const b = d[i + 2];
+
+      const isRedGarment = r > g * 1.32 && r > b * 1.28 && r > 70;
+      const lum = Math.min(1.25, Math.max(0.45, (r * 0.4 + g * 0.4 + b * 0.2) / 115));
+
+      if (y >= h * 0.38 && y < h * 0.55 && isRedGarment && wardrobe.scarf !== 'scarf_red') {
+        d[i] = Math.min(255, Math.round(sr * lum));
+        d[i + 1] = Math.min(255, Math.round(sg * lum));
+        d[i + 2] = Math.min(255, Math.round(sb * lum));
+      } else if (y >= h * 0.52 && isRedGarment && wardrobe.coat !== 'coat_crimson') {
+        d[i] = Math.min(255, Math.round(cr * lum));
+        d[i + 1] = Math.min(255, Math.round(cg * lum));
+        d[i + 2] = Math.min(255, Math.round(cb * lum));
+      } else if (y >= h * 0.80 && r > b + 15 && r > 65 && wardrobe.boots !== 'boots_oak') {
+        d[i] = Math.min(255, Math.round(br * lum));
+        d[i + 1] = Math.min(255, Math.round(bg * lum));
+        d[i + 2] = Math.min(255, Math.round(bb * lum));
+      } else if (y < h * 0.24 && wardrobe.hat !== 'hat_festive' && wardrobe.hat !== 'hat_none') {
+        // Subtle colored winter cap band on crown of head
+        if (y > h * 0.08 && y < h * 0.20 && r > 55) {
+          d[i] = Math.min(255, Math.round(hr * 0.85));
+          d[i + 1] = Math.min(255, Math.round(hg * 0.85));
+          d[i + 2] = Math.min(255, Math.round(hb * 0.85));
+        }
+      }
+    }
+  }
+
+  ctx.putImageData(img, 0, 0);
+  return c;
+}
+
 export function generatePlayerTextures(scene: Phaser.Scene, wardrobe: WardrobeSelection) {
+  const realKeys = [
+    'player_down',
+    'player_up',
+    'player_left',
+    'player_right',
+    'player_walk_0',
+    'player_walk_1',
+    'player_walk_2',
+    'player_walk_3',
+    'player_walk_4',
+    'player_walk_5',
+    'player_walk_left_0',
+    'player_walk_left_1',
+    'player_walk_left_2',
+    'player_walk_left_3',
+    'player_walk_left_4',
+    'player_walk_left_5',
+  ];
+
+  for (const suffix of realKeys) {
+    const srcKey = `real_${suffix}`;
+    if (scene.textures.exists(srcKey)) {
+      const srcImg = scene.textures.get(srcKey).getSourceImage() as HTMLImageElement | HTMLCanvasElement;
+      const swapped = createPaletteSwappedPlayerCanvas(srcImg, wardrobe);
+      registerCanvas(scene, `custom_${suffix}`, swapped);
+    }
+  }
+
   const dirs: ('down' | 'up' | 'left' | 'right')[] = ['down', 'up', 'left', 'right'];
   dirs.forEach((d) => {
     for (let f = 0; f < 3; f++) {
@@ -948,10 +1041,7 @@ export function generateAllPixelAssets(scene: Phaser.Scene, wardrobe: WardrobeSe
   generatePlayerTextures(scene, wardrobe);
 }
 
-export function getPropTextureKey(type: PropType, everlightRestored = false): string {
-  if (type === 'everlight_tree' && everlightRestored) {
-    return 'prop_everlight_tree_lit';
-  }
+export function getPropTextureKey(type: PropType, _everlightRestored = false): string {
   return `prop_${type}`;
 }
 

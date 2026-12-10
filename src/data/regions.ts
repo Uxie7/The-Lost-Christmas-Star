@@ -16,12 +16,14 @@ function paintRect(grid: TileType[][], x1: number, y1: number, x2: number, y2: n
 
 // 1. FROSTFALL VILLAGE (18x18)
 const villageTiles = createGrid(18, 18, 'snow');
-paintRect(villageTiles, 6, 6, 11, 11, 'cobble'); // Central square
+paintRect(villageTiles, 6, 6, 11, 11, 'cobble'); // Central Everlight plaza
+paintRect(villageTiles, 3, 4, 5, 6, 'cobble');   // Bakery courtyard
+paintRect(villageTiles, 11, 3, 13, 5, 'cobble'); // Keeper's Hall forecourt
+paintRect(villageTiles, 3, 11, 5, 13, 'cobble'); // Inn forecourt
 paintRect(villageTiles, 1, 8, 16, 9, 'cobble');  // West-East avenue
 paintRect(villageTiles, 8, 1, 9, 16, 'cobble');  // North-South avenue
 paintRect(villageTiles, 10, 4, 16, 4, 'wood_path'); // NE path to Old Workshop
 paintRect(villageTiles, 10, 4, 10, 6, 'wood_path');
-paintRect(villageTiles, 8, 8, 9, 9, 'glow_tile'); // Center pedestal plaza
 
 // 2. WHISPERING WOODS (18x18)
 const woodsTiles = createGrid(18, 18, 'forest_moss');
@@ -128,7 +130,7 @@ export const REGIONS: Record<RegionId, RegionDefinition> = {
         label: 'The Everlight Tree',
         interactType: 'everlight_pedestal',
       },
-      // Buildings
+      // Key Village Buildings & Cozy Cottages
       {
         id: 'village_bakery',
         type: 'bakery',
@@ -156,6 +158,31 @@ export const REGIONS: Record<RegionId, RegionDefinition> = {
         interactType: 'rest',
       },
       {
+        id: 'v_cottage_west',
+        type: 'cottage_west',
+        tx: 2,
+        ty: 6,
+        solid: true,
+        label: 'Snowbound Cottage',
+      },
+      {
+        id: 'v_cottage_east',
+        type: 'cottage_east',
+        tx: 14,
+        ty: 10,
+        solid: true,
+        label: "Woodcarver's Home",
+      },
+      {
+        id: 'v_cottage_south',
+        type: 'cottage_south',
+        tx: 12,
+        ty: 14,
+        solid: true,
+        label: "Lanternmaker's Hearth",
+      },
+      // Market Stalls
+      {
         id: 'village_market_red',
         type: 'market_red',
         tx: 6,
@@ -173,11 +200,13 @@ export const REGIONS: Record<RegionId, RegionDefinition> = {
         label: 'Market Goods Stall',
         interactType: 'shop',
       },
-      // Lamps
+      // Plaza & Street Lamps
       { id: 'v_lamp_1', type: 'lamp', tx: 6, ty: 7, solid: true },
       { id: 'v_lamp_2', type: 'lamp', tx: 11, ty: 7, solid: true },
       { id: 'v_lamp_3', type: 'lamp', tx: 6, ty: 10, solid: true },
       { id: 'v_lamp_4', type: 'lamp', tx: 11, ty: 10, solid: true },
+      { id: 'v_lamp_5', type: 'lamp', tx: 7, ty: 4, solid: true },
+      { id: 'v_lamp_6', type: 'lamp', tx: 10, ty: 13, solid: true },
       // Interactive Objects
       {
         id: 'v_mailbox',
@@ -220,14 +249,39 @@ export const REGIONS: Record<RegionId, RegionDefinition> = {
         interactType: 'collectible',
         lootItemId: 'golden_sleigh_bell',
       },
-      // Trees & Props
-      { id: 'v_pine_1', type: 'pine_lights', tx: 2, ty: 2, solid: true },
+      // Trees, Groves & Seasonal Foliage
+      { id: 'v_grove_1', type: 'pine_grove', tx: 1, ty: 2, solid: true },
+      { id: 'v_pine_1', type: 'pine_lights', tx: 6, ty: 2, solid: true },
       { id: 'v_pine_2', type: 'pine_snow', tx: 15, ty: 2, solid: true },
       { id: 'v_pine_3', type: 'pine_lights', tx: 15, ty: 14, solid: true },
       { id: 'v_pine_4', type: 'pine_snow', tx: 2, ty: 15, solid: true },
-      { id: 'v_pine_5', type: 'pine_snow', tx: 13, ty: 12, solid: true },
+      { id: 'v_pine_5', type: 'pine_snow', tx: 14, ty: 12, solid: true },
+      { id: 'v_pine_6', type: 'pine_enchanted', tx: 1, ty: 11, solid: true },
+      { id: 'v_pine_7', type: 'pine_lights', tx: 16, ty: 7, solid: true },
+      { id: 'v_holly_1', type: 'holly_bush', tx: 5, ty: 13, solid: true },
+      { id: 'v_holly_2', type: 'holly_bush', tx: 11, ty: 4, solid: true },
+      { id: 'v_bush_1', type: 'bush', tx: 3, ty: 10, solid: true },
+      { id: 'v_bush_2', type: 'bush', tx: 14, ty: 7, solid: true },
+      // Village Details: Well, Benches, Fences, Bridge, Wagon, Barrels, Firewood & Gifts
+      { id: 'v_well_1', type: 'well', tx: 6, ty: 13, solid: true, label: 'Frostfall Wishing Well' },
       { id: 'v_bench_1', type: 'bench', tx: 10, ty: 7, solid: true },
+      { id: 'v_bench_2', type: 'bench', tx: 7, ty: 10, solid: true },
       { id: 'v_gifts_1', type: 'gift_pile', tx: 9, ty: 7, solid: false },
+      { id: 'v_gifts_2', type: 'gift_green', tx: 7, ty: 7, solid: false },
+      { id: 'v_fence_1', type: 'fence', tx: 5, ty: 7, solid: true },
+      { id: 'v_fence_2', type: 'fence_2', tx: 12, ty: 9, solid: true },
+      { id: 'v_fence_3', type: 'picket_fence', tx: 7, ty: 12, solid: true },
+      { id: 'v_fence_4', type: 'fence', tx: 10, ty: 12, solid: true },
+      { id: 'v_logs_1', type: 'log_stack', tx: 3, ty: 11, solid: true },
+      { id: 'v_logs_2', type: 'log_stack', tx: 5, ty: 3, solid: true },
+      { id: 'v_barrel_1', type: 'barrel', tx: 5, ty: 5, solid: true },
+      { id: 'v_crates_1', type: 'crates', tx: 12, ty: 7, solid: true },
+      { id: 'v_wagon_1', type: 'wagon', tx: 13, ty: 6, solid: true },
+      { id: 'v_bridge_1', type: 'bridge', tx: 13, ty: 4, solid: false },
+      { id: 'v_sign_w', type: 'signpost', tx: 2, ty: 7, solid: true },
+      { id: 'v_sign_s', type: 'signpost', tx: 7, ty: 15, solid: true },
+      { id: 'v_sign_n', type: 'signpost', tx: 7, ty: 2, solid: true },
+      { id: 'v_sign_e', type: 'signpost', tx: 15, ty: 3, solid: true },
       // Portals
       {
         id: 'portal_to_woods',
