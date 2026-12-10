@@ -4,7 +4,7 @@ import { CHARACTER_BIOS } from '../data/dialogues';
 import { ITEMS } from '../data/items';
 import { JOURNAL_LORE, QUESTS } from '../data/quests';
 import { REGIONS } from '../data/regions';
-import { renderPortraitDataUrl } from '../game/assets/PixelArtGenerator';
+import { getCharacterPortraitSrc } from '../game/assets/PixelArtGenerator';
 import { GameSaveState, RegionId } from '../types/game';
 import { ItemIcon } from './ItemIcon';
 
@@ -134,9 +134,9 @@ export const JournalModal: React.FC<JournalModalProps> = ({ state, onClose }) =>
                     className="flex items-start gap-3 p-3.5 rounded-lg bg-[#1d2145] border border-[#eef0ff]/10"
                   >
                     <img
-                      src={renderPortraitDataUrl(id)}
+                      src={getCharacterPortraitSrc(id)}
                       alt={info.name}
-                      className={`w-14 h-14 rounded-lg pixelated bg-[#131630] border border-[#f4b966]/25 shrink-0 ${
+                      className={`w-14 h-14 object-contain p-1 rounded-lg pixelated bg-[#131630] border border-[#f4b966]/25 shrink-0 ${
                         met ? '' : 'brightness-0 opacity-40'
                       }`}
                     />
@@ -181,24 +181,40 @@ export const JournalModal: React.FC<JournalModalProps> = ({ state, onClose }) =>
               {regionOrder.map((rId) => {
                 const reg = REGIONS[rId];
                 const discovered = state.discoveredRegions.includes(rId);
+                const envMap: Record<RegionId, string> = {
+                  frostfall_village: '/assets/sprites/env_village.png',
+                  whispering_woods: '/assets/sprites/env_forest.png',
+                  glimmerglass_lake: '/assets/sprites/env_lake.png',
+                  snowpeak_mountain: '/assets/sprites/env_mountain.png',
+                  old_workshop: '/assets/sprites/env_workshop.png',
+                };
                 return (
                   <div
                     key={rId}
-                    className="p-4 rounded-lg bg-[#1d2145] border border-[#eef0ff]/10"
+                    className="flex items-start gap-4 p-4 rounded-lg bg-[#1d2145] border border-[#eef0ff]/10"
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-display text-base font-semibold text-[#eef0ff]">
-                        {discovered ? reg.name : 'Unexplored Region'}
-                      </span>
-                      <span className="text-xs text-[#f4b966]">
-                        {discovered ? reg.subtitle : 'Travel further to discover'}
-                      </span>
+                    <img
+                      src={envMap[rId]}
+                      alt={reg.name}
+                      className={`w-16 h-16 object-contain pixelated rounded-lg bg-[#131630] p-1 border border-[#f4b966]/20 shrink-0 ${
+                        discovered ? '' : 'brightness-0 opacity-40'
+                      }`}
+                    />
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-display text-base font-semibold text-[#eef0ff]">
+                          {discovered ? reg.name : 'Unexplored Region'}
+                        </span>
+                        <span className="text-xs text-[#f4b966]">
+                          {discovered ? reg.subtitle : 'Travel further to discover'}
+                        </span>
+                      </div>
+                      <p className="text-xs text-[#b5bce0] mt-1.5 leading-relaxed">
+                        {discovered
+                          ? reg.description
+                          : 'Follow the paths or secret trails leading out of Frostfall Village.'}
+                      </p>
                     </div>
-                    <p className="text-xs text-[#b5bce0] mt-1.5 leading-relaxed">
-                      {discovered
-                        ? reg.description
-                        : 'Follow the paths or secret trails leading out of Frostfall Village.'}
-                    </p>
                   </div>
                 );
               })}

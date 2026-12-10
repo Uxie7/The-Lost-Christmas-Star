@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Gift, Heart, X } from 'lucide-react';
 import { DIALOGUES } from '../data/dialogues';
 import { ITEMS } from '../data/items';
-import { renderPortraitDataUrl } from '../game/assets/PixelArtGenerator';
+import { getCharacterPortraitSrc } from '../game/assets/PixelArtGenerator';
 import { DialogueChoice, GameSaveState } from '../types/game';
 import { ItemIcon } from './ItemIcon';
 
@@ -26,8 +26,8 @@ export const DialogueBox: React.FC<DialogueBoxProps> = ({
 
   const portraitUrl = useMemo(() => {
     if (!node) return '';
-    return renderPortraitDataUrl(node.speakerId);
-  }, [node]);
+    return getCharacterPortraitSrc(node.speakerId, state.wardrobe);
+  }, [node, state.wardrobe]);
 
   if (!node) return null;
 
@@ -65,15 +65,17 @@ export const DialogueBox: React.FC<DialogueBoxProps> = ({
 
   return (
     <div className="fixed inset-x-0 bottom-0 z-30 p-4 sm:p-6 flex justify-center pointer-events-none">
-      <div className="pointer-events-auto w-full max-w-3xl bg-[#161936]/96 border border-[#f4b966]/45 rounded-xl p-5 shadow-2xl">
+      <div className="pointer-events-auto w-full max-w-3xl bg-[#161a36]/96 border-2 border-[#c89b54]/85 ring-1 ring-[#f4b966]/25 rounded-xl p-5 shadow-2xl relative">
         <div className="flex flex-col sm:flex-row gap-4 items-start">
-          {/* Portrait */}
+          {/* Ornate Framed Portrait matching reference UI Elements */}
           <div className="shrink-0 flex sm:flex-col items-center gap-3 sm:gap-2">
-            <img
-              src={portraitUrl}
-              alt={node.speakerName}
-              className="w-16 h-16 sm:w-20 sm:h-20 rounded-lg border border-[#f4b966]/40 pixelated bg-[#1e2147]"
-            />
+            <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-lg border-2 border-[#c89b54]/75 bg-[#10142c] flex items-center justify-center p-1.5 overflow-hidden">
+              <img
+                src={portraitUrl}
+                alt={node.speakerName}
+                className="w-full h-full object-contain pixelated"
+              />
+            </div>
             <div className="flex items-center gap-0.5" title={`Friendship: ${hearts}/5`}>
               {[1, 2, 3, 4, 5].map((h) => (
                 <Heart
@@ -105,7 +107,7 @@ export const DialogueBox: React.FC<DialogueBoxProps> = ({
                   className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
                     giftMode
                       ? 'bg-[#f472b6] text-[#161936]'
-                      : 'bg-[#252954] text-[#eef0ff] hover:bg-[#31366b]'
+                      : 'bg-[#232852] text-[#eef0ff] border border-[#c89b54]/30 hover:bg-[#31366b]'
                   }`}
                 >
                   <Gift className="w-3.5 h-3.5" />
@@ -123,7 +125,7 @@ export const DialogueBox: React.FC<DialogueBoxProps> = ({
 
             {!giftMode ? (
               <>
-                <p className="text-sm sm:text-[15px] text-[#eef0ff] leading-relaxed mb-4">
+                <p className="text-sm sm:text-[15px] text-[#eef0ff] leading-relaxed mb-4 pr-4">
                   {node.text}
                 </p>
 
@@ -132,7 +134,7 @@ export const DialogueBox: React.FC<DialogueBoxProps> = ({
                     <button
                       key={idx}
                       onClick={() => onSelectChoice(choice)}
-                      className="text-left px-3.5 py-2 rounded-lg bg-[#22264d] hover:bg-[#2e3366] border border-[#f4b966]/20 hover:border-[#f4b966]/60 text-xs sm:text-sm text-[#eef0ff] transition-colors cursor-pointer"
+                      className="text-left px-3.5 py-2 rounded-lg bg-[#1e2347] hover:bg-[#2c3266] border border-[#c89b54]/30 hover:border-[#f4b966] text-xs sm:text-sm text-[#eef0ff] transition-colors cursor-pointer"
                     >
                       {choice.label}
                     </button>
@@ -157,7 +159,7 @@ export const DialogueBox: React.FC<DialogueBoxProps> = ({
                           onGiveGift(node.speakerId, item.id);
                           setGiftMode(false);
                         }}
-                        className="flex items-center gap-2.5 p-2 rounded-lg bg-[#22264d] hover:bg-[#2e3366] border border-[#f4b966]/25 text-left cursor-pointer"
+                        className="flex items-center gap-2.5 p-2 rounded-lg bg-[#1e2347] hover:bg-[#2c3266] border border-[#c89b54]/30 text-left cursor-pointer"
                       >
                         <ItemIcon item={item} size={24} />
                         <div className="min-w-0 flex-1">
@@ -176,6 +178,13 @@ export const DialogueBox: React.FC<DialogueBoxProps> = ({
             )}
           </div>
         </div>
+
+        <span
+          aria-hidden="true"
+          className="absolute bottom-3 right-4 text-[#f4b966] text-xs select-none"
+        >
+          ▼
+        </span>
       </div>
     </div>
   );

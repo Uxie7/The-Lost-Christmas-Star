@@ -2,9 +2,33 @@ import Phaser from 'phaser';
 import { WARDROBE_ITEMS } from '../../data/items';
 import { PropType, TileType, WardrobeSelection } from '../../types/game';
 
-export const TILE_W = 64;
-export const TILE_H = 32;
-export const TILE_DEPTH = 14;
+export const TILE_W = 48;
+export const TILE_H = 24;
+export const TILE_DEPTH = 12;
+
+const REAL_PORTRAIT_PATHS: Record<string, string> = {
+  player: '/assets/sprites/ui_portrait_player.png',
+  elder_rowan: '/assets/sprites/npc_rowan.png',
+  mara: '/assets/sprites/npc_mara.png',
+  lumi: '/assets/sprites/npc_lumi.png',
+  niv: '/assets/sprites/npc_niv.png',
+  pippin: '/assets/sprites/creature_penguin.png',
+  snowy: '/assets/sprites/creature_snowman.png',
+  alder_deer: '/assets/sprites/creature_deer.png',
+};
+
+export function getCharacterPortraitSrc(speakerId: string, wardrobe?: WardrobeSelection): string {
+  if (speakerId === 'player' && wardrobe) {
+    const isDefault =
+      wardrobe.hat === 'hat_festive' &&
+      wardrobe.coat === 'coat_crimson' &&
+      wardrobe.scarf === 'scarf_red' &&
+      wardrobe.boots === 'boots_oak';
+    if (isDefault) return REAL_PORTRAIT_PATHS.player;
+    return renderPortraitDataUrl('player', wardrobe);
+  }
+  return REAL_PORTRAIT_PATHS[speakerId] || renderPortraitDataUrl(speakerId, wardrobe);
+}
 
 function makeCanvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
   const c = document.createElement('canvas');

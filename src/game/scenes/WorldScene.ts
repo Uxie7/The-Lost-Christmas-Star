@@ -6,6 +6,7 @@ import {
   MapProp,
   RegionDefinition,
   RegionId,
+  TileType,
   TimeOfDay,
   WardrobeSelection,
   WeatherType,
@@ -14,6 +15,7 @@ import {
   generateAllPixelAssets,
   generatePlayerTextures,
   getPropTextureKey,
+  TILE_DEPTH,
   TILE_H,
   TILE_W,
 } from '../assets/PixelArtGenerator';
@@ -117,11 +119,73 @@ export class WorldScene extends Phaser.Scene {
     this.weather = weather;
   }
 
+  public preload() {
+    const spriteFiles: Record<string, string> = {
+      // Tiles
+      real_tile_snow: '/assets/sprites/tile_snow.png',
+      real_tile_cobble: '/assets/sprites/tile_cobble.png',
+      real_tile_dark: '/assets/sprites/tile_dark.png',
+      real_tile_moss: '/assets/sprites/tile_moss.png',
+      real_tile_ice: '/assets/sprites/tile_ice.png',
+      real_tile_sand: '/assets/sprites/tile_sand.png',
+      real_tile_wood: '/assets/sprites/tile_wood.png',
+      real_tile_snowmoss: '/assets/sprites/tile_snowmoss.png',
+
+      // Buildings & Props
+      real_bld_cottage: '/assets/sprites/bld_cottage.png',
+      real_bld_stall: '/assets/sprites/bld_stall.png',
+      real_bld_hall: '/assets/sprites/bld_hall.png',
+      real_bld_church: '/assets/sprites/bld_church.png',
+      real_xmas_tree: '/assets/sprites/prop_xmas_tree.png',
+      real_xmas_tree_sm: '/assets/sprites/prop_xmas_tree_sm.png',
+      real_tree_1: '/assets/sprites/tree_1.png',
+      real_tree_2: '/assets/sprites/tree_2.png',
+      real_tree_3: '/assets/sprites/tree_3.png',
+      real_tree_4: '/assets/sprites/tree_4.png',
+      real_lamp: '/assets/sprites/prop_lamp.png',
+      real_chest: '/assets/sprites/prop_chest.png',
+      real_mailbox: '/assets/sprites/prop_mailbox.png',
+      real_bench: '/assets/sprites/prop_bench.png',
+      real_gift_red: '/assets/sprites/prop_gift_red.png',
+      real_gift_green: '/assets/sprites/prop_gift_green.png',
+      real_snowman: '/assets/sprites/prop_snowman.png',
+      real_portal: '/assets/sprites/fx_portal.png',
+      real_fire: '/assets/sprites/fx_fire.png',
+      real_star: '/assets/sprites/fx_star.png',
+
+      // NPCs & Creatures
+      real_npc_rowan: '/assets/sprites/npc_rowan.png',
+      real_npc_mara: '/assets/sprites/npc_mara.png',
+      real_npc_lumi: '/assets/sprites/npc_lumi.png',
+      real_npc_niv: '/assets/sprites/npc_niv.png',
+      real_npc_pippin: '/assets/sprites/creature_penguin.png',
+      real_npc_snowy: '/assets/sprites/creature_snowman.png',
+      real_npc_deer: '/assets/sprites/creature_deer.png',
+      real_npc_bunny: '/assets/sprites/creature_bunny.png',
+
+      // Player
+      real_player_down: '/assets/sprites/player_dir_down.png',
+      real_player_left: '/assets/sprites/player_dir_left.png',
+      real_player_right: '/assets/sprites/player_dir_right.png',
+      real_player_up: '/assets/sprites/player_dir_up.png',
+      real_player_walk_0: '/assets/sprites/player_walk_0.png',
+      real_player_walk_1: '/assets/sprites/player_walk_1.png',
+      real_player_walk_2: '/assets/sprites/player_walk_2.png',
+      real_player_walk_3: '/assets/sprites/player_walk_3.png',
+      real_player_walk_4: '/assets/sprites/player_walk_4.png',
+      real_player_walk_5: '/assets/sprites/player_walk_5.png',
+    };
+
+    Object.entries(spriteFiles).forEach(([key, url]) => {
+      this.load.image(key, url);
+    });
+  }
+
   public create() {
     generateAllPixelAssets(this, this.initialWardrobe);
 
     this.cameras.main.setBackgroundColor('#0c0f24');
-    this.cameras.main.setZoom(1.55);
+    this.cameras.main.setZoom(1.65);
 
     this.worldContainer = this.add.container(0, 0);
     this.tileGroup = this.add.group();
@@ -133,7 +197,7 @@ export class WorldScene extends Phaser.Scene {
 
     // Ambient overlay (fixed to camera)
     this.ambientOverlay = this.add
-      .rectangle(0, 0, 3000, 2000, 0x101336, 0.18)
+      .rectangle(0, 0, 3000, 2000, 0x101336, 0.14)
       .setOrigin(0.5)
       .setScrollFactor(0)
       .setDepth(9000);
@@ -174,7 +238,7 @@ export class WorldScene extends Phaser.Scene {
           clickedTarget.kind === 'npc' ? clickedTarget.npc!.tx : clickedTarget.prop!.tx,
           clickedTarget.kind === 'npc' ? clickedTarget.npc!.ty : clickedTarget.prop!.ty
         );
-        if (dist <= 2.1) {
+        if (dist <= 2.2) {
           this.callbacks.onInteract(clickedTarget);
           return;
         }
@@ -234,17 +298,57 @@ export class WorldScene extends Phaser.Scene {
     this.props = [];
 
     // Draw isometric floor tiles
+    const realTileMap: Partial<Record<TileType, string>> = {
+      snow: 'real_tile_snow',
+      dark_snow: 'real_tile_snowmoss',
+      cobble: 'real_tile_cobble',
+      wood_path: 'real_tile_wood',
+      ice: 'real_tile_ice',
+      forest_moss: 'real_tile_moss',
+      stone_bridge: 'real_tile_dark',
+      workshop_floor: 'real_tile_sand',
+    };
+
     for (let y = 0; y < this.region.height; y++) {
       for (let x = 0; x < this.region.width; x++) {
         const t = this.region.tiles[y][x];
         const { x: sx, y: sy } = this.tileToScreen(x, y);
-        const tileImg = this.add.image(sx, sy + TILE_H / 2, `tile_${t}`).setOrigin(0.5, 0.35);
+        const realKey = realTileMap[t];
+        const useReal = realKey && this.textures.exists(realKey);
+        const tileImg = this.add
+          .image(sx, sy + TILE_H / 2, useReal ? realKey! : `tile_${t}`)
+          .setOrigin(0.5, 0.35);
+        if (useReal) {
+          tileImg.setDisplaySize(TILE_W + 2, TILE_H + TILE_DEPTH + 4);
+        }
         tileImg.setDepth((x + y) * 10 - 500);
         this.tileGroup.add(tileImg);
       }
     }
 
-    // Draw Props
+    // Draw Props using extracted assets where available
+    const realPropMap: Partial<Record<string, { key: string; scale: number }>> = {
+      bakery: { key: 'real_bld_cottage', scale: 0.72 },
+      keepers_hall: { key: 'real_bld_hall', scale: 0.66 },
+      inn: { key: 'real_bld_church', scale: 0.58 },
+      market_red: { key: 'real_bld_stall', scale: 0.68 },
+      market_green: { key: 'real_bld_stall', scale: 0.68 },
+      everlight_tree: { key: 'real_xmas_tree', scale: 0.92 },
+      pine_snow: { key: 'real_tree_1', scale: 1.0 },
+      pine_lights: { key: 'real_tree_2', scale: 1.0 },
+      pine_enchanted: { key: 'real_tree_3', scale: 1.0 },
+      lamp: { key: 'real_lamp', scale: 0.95 },
+      chest: { key: 'real_chest', scale: 0.85 },
+      mailbox: { key: 'real_mailbox', scale: 0.75 },
+      bench: { key: 'real_bench', scale: 0.78 },
+      gift_pile: { key: 'real_gift_red', scale: 0.85 },
+      snowman: { key: 'real_snowman', scale: 0.55 },
+      portal_arch: { key: 'real_portal', scale: 0.68 },
+      fox_burrow: { key: 'real_portal', scale: 0.62 },
+      hearth_fire: { key: 'real_fire', scale: 0.75 },
+      keepsake_sparkle: { key: 'real_star', scale: 0.55 },
+    };
+
     for (const prop of this.region.props) {
       if (prop.interactType === 'chest' && this.openedChests.has(prop.id)) {
         continue;
@@ -253,8 +357,13 @@ export class WorldScene extends Phaser.Scene {
         continue;
       }
       const { x: sx, y: sy } = this.tileToScreen(prop.tx, prop.ty);
-      const texKey = getPropTextureKey(prop.type, this.everlightRestored);
+      const realCfg = realPropMap[prop.type];
+      const useReal = realCfg && this.textures.exists(realCfg.key);
+      const texKey = useReal ? realCfg.key : getPropTextureKey(prop.type, this.everlightRestored);
       const sprite = this.add.sprite(sx, sy + TILE_H * 0.65, texKey).setOrigin(0.5, 0.88);
+      if (useReal) {
+        sprite.setScale(realCfg.scale);
+      }
       sprite.setDepth((prop.tx + prop.ty) * 100 + 2);
       this.entityGroup.add(sprite);
       this.props.push({ data: prop, sprite });
@@ -278,10 +387,25 @@ export class WorldScene extends Phaser.Scene {
       }
     }
 
-    // Draw NPCs
+    // Draw NPCs using extracted character sprites where available
+    const realNpcMap: Record<string, { key: string; scale: number }> = {
+      npc_rowan: { key: 'real_npc_rowan', scale: 0.52 },
+      npc_mara: { key: 'real_npc_mara', scale: 0.48 },
+      npc_lumi: { key: 'real_npc_lumi', scale: 0.54 },
+      npc_niv: { key: 'real_npc_niv', scale: 0.48 },
+      npc_pippin: { key: 'real_npc_pippin', scale: 0.55 },
+      npc_snowy: { key: 'real_npc_snowy', scale: 0.48 },
+      npc_deer: { key: 'real_npc_deer', scale: 0.54 },
+    };
+
     for (const npc of this.region.npcs) {
       const { x: sx, y: sy } = this.tileToScreen(npc.tx, npc.ty);
-      const sprite = this.add.sprite(sx, sy + TILE_H * 0.6, npc.spriteKey).setOrigin(0.5, 0.88);
+      const cfg = realNpcMap[npc.spriteKey];
+      const useReal = cfg && this.textures.exists(cfg.key);
+      const sprite = this.add
+        .sprite(sx, sy + TILE_H * 0.6, useReal ? cfg.key : npc.spriteKey)
+        .setOrigin(0.5, 0.88);
+      if (useReal) sprite.setScale(cfg.scale);
       sprite.setDepth((npc.tx + npc.ty) * 100 + 5);
       this.entityGroup.add(sprite);
       this.npcs.push({ data: npc, sprite, baseTx: npc.tx, baseTy: npc.ty });
@@ -290,12 +414,14 @@ export class WorldScene extends Phaser.Scene {
     // Create Player
     const { x: px, y: py } = this.tileToScreen(this.playerTx, this.playerTy);
     this.playerSprite = this.add
-      .sprite(px, py + TILE_H * 0.6, `player_${this.playerDir}_0`)
+      .sprite(px, py + TILE_H * 0.6, this.getPlayerTextureKey())
       .setOrigin(0.5, 0.88);
+    this.applyPlayerScale();
     this.playerSprite.setDepth((this.playerTx + this.playerTy) * 100 + 6);
     this.entityGroup.add(this.playerSprite);
 
     // Floating Companion Lumi
+    const lumiTex = this.textures.exists('real_npc_lumi') ? 'real_npc_lumi' : 'npc_lumi';
     this.lumiGlow = this.add
       .image(px - 18, py - 12, 'fx_warm_glow')
       .setBlendMode(Phaser.BlendModes.ADD)
@@ -303,14 +429,40 @@ export class WorldScene extends Phaser.Scene {
       .setAlpha(0.75)
       .setDepth(8901);
     this.lumiCompanion = this.add
-      .sprite(px - 18, py - 12, 'npc_lumi')
-      .setScale(0.75)
+      .sprite(px - 18, py - 12, lumiTex)
+      .setScale(lumiTex === 'real_npc_lumi' ? 0.42 : 0.75)
       .setDepth((this.playerTx + this.playerTy) * 100 + 7);
     this.entityGroup.add(this.lumiCompanion);
     this.glowGroup.add(this.lumiGlow);
 
     this.cameras.main.startFollow(this.playerSprite, true, 0.12, 0.12);
     this.applyAtmosphere();
+  }
+
+  private isDefaultOutfit(): boolean {
+    const w = this.initialWardrobe;
+    return (
+      w.hat === 'hat_festive' &&
+      w.coat === 'coat_crimson' &&
+      w.scarf === 'scarf_red' &&
+      w.boots === 'boots_oak'
+    );
+  }
+
+  private getPlayerTextureKey(): string {
+    if (this.isDefaultOutfit() && this.textures.exists(`real_player_${this.playerDir}`)) {
+      if (this.stepFrame > 0 && this.playerDir === 'down') {
+        const walkKey = `real_player_walk_${(this.stepFrame - 1) % 6}`;
+        if (this.textures.exists(walkKey)) return walkKey;
+      }
+      return `real_player_${this.playerDir}`;
+    }
+    return `player_${this.playerDir}_${this.stepFrame}`;
+  }
+
+  private applyPlayerScale() {
+    if (!this.playerSprite) return;
+    this.playerSprite.setScale(this.isDefaultOutfit() ? 0.56 : 1.0);
   }
 
   public updateWardrobe(wardrobe: WardrobeSelection) {
@@ -320,7 +472,8 @@ export class WorldScene extends Phaser.Scene {
     }
     generatePlayerTextures(this, wardrobe);
     if (this.playerSprite) {
-      this.playerSprite.setTexture(`player_${this.playerDir}_${this.stepFrame}`);
+      this.playerSprite.setTexture(this.getPlayerTextureKey());
+      this.applyPlayerScale();
     }
   }
 
@@ -583,7 +736,8 @@ export class WorldScene extends Phaser.Scene {
 
     const pos = this.tileToScreen(this.playerTx, this.playerTy);
     this.playerSprite.setPosition(pos.x, pos.y + TILE_H * 0.6);
-    this.playerSprite.setTexture(`player_${this.playerDir}_${this.stepFrame}`);
+    this.playerSprite.setTexture(this.getPlayerTextureKey());
+    this.applyPlayerScale();
     this.playerSprite.setDepth((this.playerTx + this.playerTy) * 100 + 6);
 
     // Sync tile position back to React periodically

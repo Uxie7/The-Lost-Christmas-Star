@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { X, Check } from 'lucide-react';
 import { WARDROBE_ITEMS } from '../data/items';
-import { renderPortraitDataUrl } from '../game/assets/PixelArtGenerator';
+import { getCharacterPortraitSrc } from '../game/assets/PixelArtGenerator';
 import { GameSaveState } from '../types/game';
 
 interface WardrobeModalProps {
@@ -18,7 +18,7 @@ export const WardrobeModal: React.FC<WardrobeModalProps> = ({
   const [slot, setSlot] = useState<'hat' | 'coat' | 'scarf' | 'boots'>('scarf');
 
   const previewUrl = useMemo(
-    () => renderPortraitDataUrl('player', state.wardrobe),
+    () => getCharacterPortraitSrc('player', state.wardrobe),
     [state.wardrobe]
   );
 
